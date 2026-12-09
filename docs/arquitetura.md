@@ -24,8 +24,9 @@ O código atual depende destas tabelas e colunas:
 ### `clientes`
 
 - `id`: identificador do cliente, retornado após criação e usado nas sessões.
-- `nome`: nome pesquisado sem diferenciar maiúsculas/minúsculas.
-- `telefone`: telefone opcional na busca e no cadastro.
+- `auth_user_id`: ID do usuário do Supabase Auth. O cadastro próprio o preenche; o cadastro manual da administradora deixa o campo nulo. Deve ser único para que a busca da ficha autenticada retorne no máximo um registro.
+- `nome`: nome do cliente.
+- `telefone`: telefone opcional no cadastro.
 - `email`: e-mail opcional.
 - `observacoes`: texto da ficha de acolhimento ou anotações.
 - `criado_em`: data usada para ordenar a lista de clientes.
@@ -40,12 +41,14 @@ O repositório também espera um bucket de Supabase Storage chamado `retornos`, 
 
 ## Fluxos atuais e limites de acesso
 
-- **Cliente:** fornece nome e telefone; esse par é usado para localizar ou criar um registro, sem autenticar uma conta individual.
+- **Cadastro próprio:** cria usuário no Supabase Auth com e-mail e senha; grava o ID de autenticação em `clientes.auth_user_id` junto aos dados e à ficha de acolhimento.
+- **Cliente existente:** autentica com e-mail e senha e carrega o registro de `clientes` associado ao ID retornado pelo Supabase Auth.
 - **Administradora:** autentica por e-mail e senha com Supabase Auth; a interface carrega a lista de clientes e permite escolher qual sessão visualizar.
+- **Cadastro manual pela administradora:** cria um registro em `clientes` sem criar usuário no Supabase Auth nem associar `auth_user_id`. O fluxo atual não vincula automaticamente esse registro a uma conta criada posteriormente pelo cliente.
 - **Sessão:** personagens, posições, histórico e retornos são salvos no campo JSON `sessoes.dados`.
 - **Mídia:** a administradora pode enviar áudio ou vídeo para o bucket `retornos`; a sessão guarda as URLs para exibição.
 
-Esses fluxos descrevem o comportamento da interface, não constituem autorização segura por si só. As políticas de leitura e gravação do banco e do Storage devem validar o usuário e o acesso à sessão. O acesso do cliente baseado em nome/telefone não comprova identidade, e URLs públicas podem expor arquivos.
+Esses fluxos descrevem o comportamento da interface, não constituem autorização segura por si só. As políticas de leitura e gravação do banco e do Storage devem validar o usuário e o acesso à sessão. A definição implantada das políticas RLS não está versionada neste repositório, e URLs públicas podem expor arquivos.
 
 ## Requisitos para produção
 

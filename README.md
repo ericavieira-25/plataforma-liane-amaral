@@ -14,9 +14,9 @@ npm test
 
 ## Funcionalidades
 
-- Cadastro de cliente com ficha de acolhimento familiar e emocional.
-- Acesso à sessão do cliente a partir do nome e, quando informado, telefone.
+- Criação de conta de cliente com e-mail e senha, ficha de acolhimento e acesso posterior com essas credenciais.
 - Login da administradora via Supabase Auth e seleção de clientes cadastrados.
+- Cadastro manual de clientes pela administradora, com telefone, e-mail e anotações iniciais.
 - Biblioteca de personagens, personalização de nome, cores, porte, tamanho e sentimento.
 - Posicionamento dos elementos por arrastar e soltar, limitado ao círculo.
 - Histórico de alterações e movimentos da sessão.
@@ -29,12 +29,14 @@ A aplicação se conecta ao Supabase pelo cliente JavaScript. O repositório esp
 
 | Tabela | Campos usados pela aplicação | Observações |
 | --- | --- | --- |
-| `clientes` | `id`, `nome`, `telefone`, `email`, `observacoes`, `criado_em` | `id` identifica o cliente; `criado_em` ordena a lista da administradora. |
+| `clientes` | `id`, `auth_user_id`, `nome`, `telefone`, `email`, `observacoes`, `criado_em` | `auth_user_id` associa a ficha à conta em Supabase Auth e deve ser único; pode ficar nulo para clientes cadastrados manualmente pela administradora. `criado_em` ordena a lista. |
 | `sessoes` | `cliente_id`, `dados`, `atualizado_em` | Deve haver uma restrição `UNIQUE` em `cliente_id`, usada pelo `upsert`. `dados` é JSON/JSONB com `personagens`, `historico` e `retornos`. |
 
-O fluxo de cadastro procura um cliente por nome (sem diferenciar maiúsculas/minúsculas) e, se fornecido, telefone. Para um novo cliente, grava os dados pessoais e as respostas da ficha em `clientes.observacoes`, cria uma sessão vazia e a salva em `sessoes`. Os movimentos e personagens são persistidos dentro do JSON `sessoes.dados`. Os retornos incluem texto e/ou URLs de áudio e vídeo.
+No cadastro próprio, a aplicação cria uma conta no Supabase Auth e grava o ID retornado em `clientes.auth_user_id`, junto aos dados pessoais e às respostas da ficha em `clientes.observacoes`. No acesso seguinte, autentica por e-mail e senha e busca a ficha pelo ID autenticado. A administradora também pode cadastrar clientes manualmente; esse fluxo cria apenas o registro em `clientes`, sem conta de autenticação associada. Os movimentos, personagens e retornos são persistidos dentro do JSON `sessoes.dados`.
 
 O login da administradora usa **Supabase Auth**. Os anexos são enviados ao bucket de Storage `retornos`; a implementação atual gera URLs públicas para reprodução. A estrutura exata do banco e as políticas RLS do projeto Supabase hospedado não são versionadas neste repositório. Verifique as tabelas, a restrição única, o bucket e as permissões no painel Supabase antes de executar a aplicação.
+
+Se a confirmação de e-mail estiver habilitada no Supabase Auth, confirme a conta antes de tentar entrar. O fluxo atual não associa automaticamente uma conta criada pelo próprio cliente a um cadastro manual feito anteriormente pela administradora.
 
 ## Organização do código
 
@@ -49,7 +51,7 @@ O login da administradora usa **Supabase Auth**. Os anexos são enviados ao buck
 
 ## Segurança e limites
 
-O Supabase já está integrado, mas isso não significa que o fluxo esteja pronto para guardar dados reais com segurança. O acesso do cliente é identificado por nome e telefone, não por uma conta autenticada; a chave pública do cliente não substitui regras de acesso. As operações e o Storage precisam de políticas RLS/permissões adequadas, e os arquivos estão configurados para URLs públicas no código atual.
+O Supabase Auth autentica clientes e administradora, mas isso não configura, por si só, a autorização de acesso aos dados. A chave pública do cliente não substitui políticas RLS: configure e teste as permissões para que clientes só acessem a própria ficha e sessão, e a administradora acesse somente os dados autorizados. Os arquivos estão configurados para URLs públicas no código atual.
 
 Antes de usar com atendimentos reais, proteja os dados sensíveis da ficha, restrinja o acesso às sessões e aos arquivos, revise a autenticação e autorização no servidor, defina retenção/exclusão e valide os requisitos de privacidade e LGPD. Nunca coloque uma chave `service_role` no código do navegador.
 
