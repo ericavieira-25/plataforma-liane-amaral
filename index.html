@@ -20,8 +20,9 @@
             <h2>Sobre Liane Amaral</h2>
             <p>Bióloga Sistêmica dedicada ao cuidado integral das relações familiares e humanas. Através de uma escuta sensível, fundamentada em princípios cristãos e no olhar sistêmico a serviço da vida, auxilia pessoas e famílias a reconhecerem seus vínculos, ressignificarem dores e encontrarem caminhos de paz e reconciliação.</p>
             <div class="contact-links">
-              <a href="https://wa.me/555596497410" target="_blank" rel="noopener">📱 WhatsApp: (55) 9649-7410</a>
-              <a href="https://instagram.com/liane.biologasistemica" target="_blank" rel="noopener">📸 Instagram: @liane.biologasistemica </a>
+              <a href="https://wa.me/5555999999999" target="_blank" rel="noopener">📱 WhatsApp: (55) 99999-9999</a>
+              <a href="https://instagram.com/lianeamaral" target="_blank" rel="noopener">📸 Instagram: @lianeamaral</a>
+              <a href="mailto:contato@lianeamaral.com.br">✉️ contato@lianeamaral.com.br</a>
             </div>
           </div>
         </div>
@@ -30,45 +31,48 @@
           <h2>Entrar no ambiente</h2>
           <label>Perfil de acesso
             <select id="role">
-              <option value="novo_cliente">Novo Cliente (Preencher Ficha de Acolhimento)</option>
+              <option value="novo_cliente">Novo Cliente (Criar conta e Ficha de Acolhimento)</option>
               <option value="cliente_existente">Já sou Cliente Cadastrado(a)</option>
               <option value="admin">Administradora (Liane Amaral)</option>
             </select>
           </label>
 
-          <div id="cliente-fields">
-            <label>Seu Nome Completo *<input id="client-name" required placeholder="Ex.: Maria da Silva" maxlength="80" /></label>
-            <label>WhatsApp / Telefone *<input id="client-phone" required placeholder="(00) 00000-0000" maxlength="30" /></label>
+          <div id="novo-cliente-fields">
+            <label>Seu Nome Completo *<input id="new-name" required placeholder="Ex.: Maria da Silva" maxlength="80" /></label>
+            <label>WhatsApp / Telefone *<input id="new-phone" required placeholder="(00) 00000-0000" maxlength="30" /></label>
+            <label>Seu E-mail (será seu login) *<input id="new-email" type="email" required placeholder="seu@email.com" maxlength="80" /></label>
+            <label>Crie uma Senha de Acesso (mín. 6 caracteres) *<input id="new-password" type="password" required minlength="6" placeholder="••••••" /></label>
 
-            <div id="novo-cliente-form">
-              <label>E-mail (opcional)<input id="client-email" type="email" placeholder="seu@email.com" maxlength="80" /></label>
+            <div class="questionnaire-divider">Ficha de Acolhimento Familiar e Emocional</div>
 
-              <div class="questionnaire-divider">Ficha de Acolhimento Familiar e Emocional</div>
+            <label>1. Quem faz parte da sua família hoje e como está o clima dentro de casa? *
+              <textarea id="q1-familia" rows="2" required placeholder="Ex.: Moro com meu esposo e dois filhos; o ambiente tem estado tenso..."></textarea>
+            </label>
 
-              <label>1. Quem faz parte da sua família hoje e como está o clima dentro de casa? *
-                <textarea id="q1-familia" rows="2" required placeholder="Ex.: Moro com meu esposo e dois filhos; o ambiente tem estado tenso..."></textarea>
-              </label>
+            <label>2. Qual situação ou dor familiar trouxe você até aqui neste momento? *
+              <textarea id="q2-motivo" rows="2" required placeholder="Conte com liberdade o que mais pesa no seu coração hoje..."></textarea>
+            </label>
 
-              <label>2. Qual situação ou dor familiar trouxe você até aqui neste momento? *
-                <textarea id="q2-motivo" rows="2" required placeholder="Conte com liberdade o que mais pesa no seu coração hoje..."></textarea>
-              </label>
+            <label>3. Quais sentimentos têm estado mais presentes em você ultimamente? *
+              <textarea id="q3-sentimentos" rows="2" required placeholder="Ex.: Ansiedade, tristeza, sobrecarga, distância, medo..."></textarea>
+            </label>
 
-              <label>3. Quais sentimentos têm estado mais presentes em você ultimamente? *
-                <textarea id="q3-sentimentos" rows="2" required placeholder="Ex.: Ansiedade, tristeza, sobrecarga, distância, medo..."></textarea>
-              </label>
+            <label>4. Houve alguma perda, luto, separação ou rompimento marcante na família?
+              <textarea id="q4-historia" rows="2" placeholder="Se desejar, compartilhe acontecimentos importantes da história familiar..."></textarea>
+            </label>
 
-              <label>4. Houve alguma perda, luto, separação ou rompimento marcante na família?
-                <textarea id="q4-historia" rows="2" placeholder="Se desejar, compartilhe acontecimentos importantes da história familiar..."></textarea>
-              </label>
+            <label>5. Como é ou foi sua relação com seu pai e sua mãe (ou quem criou você)?
+              <textarea id="q5-origem" rows="2" placeholder="Fale brevemente sobre seus vínculos de origem..."></textarea>
+            </label>
 
-              <label>5. Como é ou foi sua relação com seu pai e sua mãe (ou quem criou você)?
-                <textarea id="q5-origem" rows="2" placeholder="Fale brevemente sobre seus vínculos de origem..."></textarea>
-              </label>
+            <label>6. O que você gostaria que fosse restaurado na sua vida e na sua família?
+              <textarea id="q6-expectativa" rows="2" placeholder="Qual é a sua esperança para este acompanhamento?"></textarea>
+            </label>
+          </div>
 
-              <label>6. O que você gostaria que fosse restaurado na sua vida e na sua família?
-                <textarea id="q6-expectativa" rows="2" placeholder="Qual é a sua esperança para este acompanhamento?"></textarea>
-              </label>
-            </div>
+          <div id="cliente-existente-fields" hidden>
+            <label>Seu E-mail cadastrado *<input id="existing-email" type="email" placeholder="seu@email.com" /></label>
+            <label>Sua Senha *<input id="existing-password" type="password" placeholder="••••••" /></label>
           </div>
 
           <div id="admin-fields" hidden>
@@ -76,8 +80,8 @@
             <label>Senha *<input id="admin-password" type="password" placeholder="••••••••" /></label>
           </div>
 
-          <button class="primary" type="submit" id="login-submit" style="width:100%;margin-top:.5rem;">Enviar ficha e acessar ambiente</button>
-          <p class="notice" id="login-notice">Suas respostas são confidenciais e ficarão disponíveis apenas para Liane Amaral preparar o seu atendimento.</p>
+          <button class="primary" type="submit" id="login-submit" style="width:100%;margin-top:.5rem;">Criar conta e acessar ambiente</button>
+          <p class="notice" id="login-notice">Acesso protegido por senha individual (LGPD). Apenas você e Liane Amaral têm acesso à sua ficha e ao seu círculo.</p>
         </form>
       </section>
     </template>

@@ -22,8 +22,93 @@ export class SupabaseSessionRepository {
     return data.user;
   }
 
-  async logoutAdmin() {
+  async logout() {
     await supabase.auth.signOut();
+    this.currentClientId = null;
+    this.cachedSession = createEmptySession();
+  }
+
+  async registerNewClient({ nome, telefone, email, password, observacoes }) {
+    const cleanEmail = email.trim().toLowerCase();
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+    });
+
+    if (authError) {
+      if (authError.message.includes('already registered')) {
+        throw new Error('Este e-mail já possui cadastro. Selecione "Já sou Cliente Cadastrado(a)" para entrar.');
+      }
+      throw new Error('Não foi possível criar sua conta: ' + authError.message);
+    }
+
+    const userId = authData.user?.id;
+    if (!userId) throw new Error('Falha ao obter identificação do usuário.');
+
+    const { data: created, error } = await supabase
+      .from('clientes')
+      .insert([{
+        auth_user_id: userId,
+        nome: nome.trim(),
+        telefone: telefone?.trim() || null,
+        email: cleanEmail,
+        observacoes: observacoes?.trim() || null,
+      }])
+      .select()
+      .single();
+
+    if (error) throw new Error('Não foi possível salvar a ficha de acolhimento: ' + error.message);
+
+    this.currentClientId = created.id;
+    this.cachedSession = createEmptySession();
+    await this.saveToCloud(this.cachedSession);
+    return created;
+  }
+
+  async loginExistingClient(email, password) {
+    const cleanEmail = email.trim().toLowerCase();
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password,
+    });
+
+    if (authError) {
+      throw new Error('E-mail ou senha incorretos. Verifique seus dados e tente novamente.');
+    }
+
+    const { data: clientRecord, error } = await supabase
+      .from('clientes')
+      .select('*')
+      .eq('auth_user_id', authData.user.id)
+      .maybeSingle();
+
+    if (error || !clientRecord) {
+      throw new Error('Ficha do cliente não encontrada. Caso seja seu primeiro acesso, selecione "Novo Cliente".');
+    }
+
+    this.currentClientId = clientRecord.id;
+    await this.loadFromCloud();
+    return clientRecord;
+  }
+
+  async createClientByAdmin({ nome, telefone, email, observacoes }) {
+    const { data: created, error } = await supabase
+      .from('clientes')
+      .insert([{
+        nome: nome.trim(),
+        telefone: telefone?.trim() || null,
+        email: email?.trim() || null,
+        observacoes: observacoes?.trim() || null,
+      }])
+      .select()
+      .single();
+
+    if (error) throw new Error('Não foi possível cadastrar o cliente: ' + error.message);
+
+    this.currentClientId = created.id;
+    this.cachedSession = createEmptySession();
+    await this.saveToCloud(this.cachedSession);
+    return created;
   }
 
   async uploadMedia(fileOrBlob, folder = 'geral') {
@@ -39,54 +124,6 @@ export class SupabaseSessionRepository {
 
     const { data } = supabase.storage.from('retornos').getPublicUrl(filePath);
     return data.publicUrl;
-  }
-
-  async registerOrFindClient({ nome, telefone, email, observacoes }) {
-    const cleanName = nome.trim();
-    let query = supabase.from('clientes').select('*').ilike('nome', cleanName);
-    if (telefone?.trim()) {
-      query = query.eq('telefone', telefone.trim());
-    }
-    const { data: existing } = await query.limit(1);
-
-    if (existing && existing.length > 0) {
-      let clientRecord = existing[0];
-
-      if (observacoes?.trim()) {
-        const { data: updated } = await supabase
-          .from('clientes')
-          .update({
-            observacoes: observacoes.trim(),
-            email: email?.trim() || clientRecord.email,
-          })
-          .eq('id', clientRecord.id)
-          .select()
-          .single();
-        if (updated) clientRecord = updated;
-      }
-
-      this.currentClientId = clientRecord.id;
-      await this.loadFromCloud();
-      return clientRecord;
-    }
-
-    const { data: created, error } = await supabase
-      .from('clientes')
-      .insert([{
-        nome: cleanName,
-        telefone: telefone?.trim() || null,
-        email: email?.trim() || null,
-        observacoes: observacoes?.trim() || null,
-      }])
-      .select()
-      .single();
-
-    if (error) throw new Error('Não foi possível salvar o cadastro do cliente: ' + error.message);
-
-    this.currentClientId = created.id;
-    this.cachedSession = createEmptySession();
-    await this.saveToCloud(this.cachedSession);
-    return created;
   }
 
   async listClients() {

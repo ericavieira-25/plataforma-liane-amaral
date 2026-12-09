@@ -29,52 +29,32 @@ function buildIntakeSummary() {
     .join('\n\n');
 }
 
+function setSectionEnabled(container, enabled) {
+  container.hidden = !enabled;
+  container.querySelectorAll('input, textarea, select').forEach((el) => {
+    el.disabled = !enabled;
+  });
+}
+
 function start() {
   app.replaceChildren(document.querySelector('#login-template').content.cloneNode(true));
 
   const roleSelect = document.querySelector('#role');
-  const clienteFields = document.querySelector('#cliente-fields');
-  const novoClienteForm = document.querySelector('#novo-cliente-form');
+  const novoClienteFields = document.querySelector('#novo-cliente-fields');
+  const clienteExistenteFields = document.querySelector('#cliente-existente-fields');
   const adminFields = document.querySelector('#admin-fields');
-  const clientNameInput = document.querySelector('#client-name');
-  const clientPhoneInput = document.querySelector('#client-phone');
-  const adminEmailInput = document.querySelector('#admin-email');
-  const adminPassInput = document.querySelector('#admin-password');
   const submitBtn = document.querySelector('#login-submit');
-  const requiredIntakeInputs = ['#q1-familia', '#q2-motivo', '#q3-sentimentos']
-    .map((sel) => document.querySelector(sel));
 
   function syncRoleFields() {
     const mode = roleSelect.value;
-    const isAdmin = mode === 'admin';
-    const isNewClient = mode === 'novo_cliente';
+    setSectionEnabled(novoClienteFields, mode === 'novo_cliente');
+    setSectionEnabled(clienteExistenteFields, mode === 'cliente_existente');
+    setSectionEnabled(adminFields, mode === 'admin');
 
-    clienteFields.hidden = isAdmin;
-    novoClienteForm.hidden = !isNewClient;
-    adminFields.hidden = !isAdmin;
-
-    clienteFields.querySelectorAll('input, textarea').forEach((el) => {
-      el.disabled = isAdmin;
-    });
-    novoClienteForm.querySelectorAll('input, textarea').forEach((el) => {
-      el.disabled = isAdmin || !isNewClient;
-    });
-    adminFields.querySelectorAll('input').forEach((el) => {
-      el.disabled = !isAdmin;
-    });
-
-    clientNameInput.required = !isAdmin;
-    clientPhoneInput.required = !isAdmin;
-    adminEmailInput.required = isAdmin;
-    adminPassInput.required = isAdmin;
-    requiredIntakeInputs.forEach((el) => {
-      if (el) el.required = isNewClient;
-    });
-
-    if (isAdmin) {
+    if (mode === 'admin') {
       submitBtn.textContent = 'Entrar como Administradora';
-    } else if (isNewClient) {
-      submitBtn.textContent = 'Enviar ficha e acessar ambiente';
+    } else if (mode === 'novo_cliente') {
+      submitBtn.textContent = 'Criar conta e acessar ambiente';
     } else {
       submitBtn.textContent = 'Acessar minha sessão';
     }
@@ -86,14 +66,14 @@ function start() {
   document.querySelector('#login-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Conectando...';
+    submitBtn.textContent = 'Autenticando...';
 
     try {
       const mode = roleSelect.value;
 
       if (mode === 'admin') {
-        const email = adminEmailInput.value.trim();
-        const password = adminPassInput.value;
+        const email = document.querySelector('#admin-email').value.trim();
+        const password = document.querySelector('#admin-password').value;
         await repository.loginAdmin(email, password);
 
         user = { nome: 'Liane Amaral', role: 'admin' };
@@ -101,14 +81,21 @@ function start() {
         activeClient = clientsList[0] || null;
         repository.setClient(activeClient?.id || null);
         await repository.loadFromCloud();
-      } else {
-        const isNewClient = mode === 'novo_cliente';
-        const clientRecord = await repository.registerOrFindClient({
-          nome: clientNameInput.value,
-          telefone: clientPhoneInput.value,
-          email: isNewClient ? document.querySelector('#client-email').value : '',
-          observacoes: isNewClient ? buildIntakeSummary() : '',
+      } else if (mode === 'novo_cliente') {
+        const clientRecord = await repository.registerNewClient({
+          nome: document.querySelector('#new-name').value,
+          telefone: document.querySelector('#new-phone').value,
+          email: document.querySelector('#new-email').value,
+          password: document.querySelector('#new-password').value,
+          observacoes: buildIntakeSummary(),
         });
+        activeClient = clientRecord;
+        user = { nome: clientRecord.nome, role: 'cliente', clientId: clientRecord.id };
+      } else {
+        const clientRecord = await repository.loginExistingClient(
+          document.querySelector('#existing-email').value,
+          document.querySelector('#existing-password').value,
+        );
         activeClient = clientRecord;
         user = { nome: clientRecord.nome, role: 'cliente', clientId: clientRecord.id };
       }
@@ -154,7 +141,7 @@ function render() {
 
 function bind(session) {
   document.querySelector('#logout').addEventListener('click', async () => {
-    if (user?.role === 'admin') await repository.logoutAdmin();
+    await repository.logout();
     user = null;
     activeClient = null;
     start();
@@ -172,7 +159,7 @@ function bind(session) {
   document.querySelector('#admin-new-client-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     try {
-      const created = await repository.registerOrFindClient({
+      const created = await repository.createClientByAdmin({
         nome: document.querySelector('#new-client-name').value,
         telefone: document.querySelector('#new-client-phone').value,
         email: document.querySelector('#new-client-email').value,
